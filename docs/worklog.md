@@ -86,3 +86,11 @@ Registro cronológico das atividades efetivamente realizadas no projeto.
 - Validação final aprovada em pnpm typecheck, pnpm lint, pnpm test (5 testes em 3 arquivos) e pnpm build. HTTP 200 e conteúdo conferido em / e /design-system. Produção temporária na porta 3100 para capturas. Desenvolvimento na porta 3000.
 - Inspeção em 1920×1080, 1440×900, 1366×768, 768×1024 e 390×844 sem transbordamento horizontal na prévia. Testados navegação, foco de diálogo, Escape, Ctrl+K, ajustes de leitura, temas, persistência após recarga e resposta à preferência emulada. Sem certificação WCAG ou teste com leitor de tela.
 - Git continua com arquivos não rastreados. Sem commit. Mantida a ressalva da ADR-005. A direção proposta aguarda aprovação. Fase C não iniciada.
+
+## 2026-12-12 — Fase C · App Shell e navegação
+
+- Base limpa em afcb646. Implementados grupo de rotas, índice, onze apresentações temporárias, barra lateral, painel móvel, breadcrumbs, busca por páginas e preferências. Seletor de tema extraído do laboratório. Dependências e lockfile preservados.
+- Durante a montagem, o servidor detectou imports ainda ausentes de shell.css, chrome e command-palette. O primeiro typecheck encontrou tipos gerados para a rota antiga (TS2307 e TS2344). Corrigido com pnpm exec next typegen. O formatador exigiu glob por causa dos parênteses no Windows. Git indicou conversão LF/CRLF e uma linha final excedente, corrigida. Indicador do Next movido para a direita e tooltips reposicionados após inspeção.
+- pnpm typecheck, lint, test e build passaram. 12 testes em 4 arquivos, incluindo correspondência de rotas, termos alternativos, acentuação e busca vazia. HTTP 200 e título conferidos em 13 rotas.
+- Navegador Windows em 1920×1080, 1440×900, 1366×768, 1024×768, 768×1024 e 390×844. Verificados temas, preferência automática emulada, recarga, barra compacta, hover, foco, atalho Ctrl e Meta, busca sem resultados, seleção por seta e Enter, Escape, histórico, menu móvel e isolamento do laboratório. Sem novos erros de hidratação observados. Sem teste em Mac físico, leitor de tela ou armazenamento bloqueado.
+- Mantida ADR-005. Sem commit ou publicação. Avaliação estética pendente. Fase D não iniciada.

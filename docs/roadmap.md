@@ -1,4 +1,4 @@
-﻿# Roadmap do frontend
+# Roadmap do frontend
 
 Este roadmap é inicial e pode mudar conforme o projeto evoluir. Ele não autoriza a implementação automática da fase seguinte.
 
@@ -6,7 +6,7 @@ Este roadmap é inicial e pode mudar conforme o projeto evoluir. Ele não autori
 | --- | --- | --- |
 | A | Inicialização e fundação do projeto | Concluída nesta entrega, após as validações registradas no worklog |
 | B | Design System | Laboratório implementado, em revisão |
-| C | App Shell e navegação | Pendente |
+| C | App Shell e navegação | Implementada, em revisão visual |
 | D | Página de visão geral | Pendente |
 | E | Estrutura inicial dos módulos | Pendente |
 | F | Auditoria e consolidação do frontend | Pendente |
@@ -25,7 +25,7 @@ Estrutura persistente de navegação da aplicação.
 
 ## Fase D — Página de visão geral
 
-Primeira página de orientação do ambiente de estudos, substituindo o conteúdo temporário da Fase A.
+Primeira página de orientação do ambiente de estudos, substituindo o índice temporário da Fase C.
 
 ## Fase E — Estrutura inicial dos módulos
 
@@ -35,5 +35,4 @@ Esqueleto dos módulos de produto, ainda sem as funcionalidades completas previs
 
 Revisão da consistência técnica e visual do que tiver sido construído nas fases anteriores.
 
-Nenhuma fase posterior à B deve ser iniciada sem autorização expressa.
-
+Nenhuma fase posterior à C deve ser iniciada sem autorização expressa.

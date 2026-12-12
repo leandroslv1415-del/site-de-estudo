@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import { Dialog as Modal } from "@base-ui/react/dialog";
 import { Popover as Pop } from "@base-ui/react/popover";
 import { Tooltip as Tip } from "@base-ui/react/tooltip";
@@ -13,9 +13,17 @@ export function Dialog({
   title,
   children,
   sheet = false,
-}: Overlay & { sheet?: boolean }) {
+  open,
+  onOpenChange,
+  wide,
+}: Overlay & {
+  sheet?: boolean;
+  open?: boolean;
+  onOpenChange?: (value: boolean) => void;
+  wide?: boolean;
+}) {
   return (
-    <Modal.Root>
+    <Modal.Root open={open} onOpenChange={onOpenChange}>
       <Modal.Trigger render={trigger} />
       <Modal.Portal>
         <Modal.Backdrop className="fixed inset-0 z-40 bg-black/35" />
@@ -23,7 +31,8 @@ export function Dialog({
           className={
             sheet
               ? "fixed z-50 top-0 right-0 h-dvh w-88 max-w-full overflow-auto bg-surface p-6"
-              : "popup fixed z-50 top-1/2 left-1/2 -translate-1/2 w-96 p-6 max-h-[90dvh] overflow-auto"
+              : (wide ? "w-xl " : "w-96 ") +
+                "popup fixed z-50 top-1/2 left-1/2 -translate-1/2 p-6 max-h-[90dvh] overflow-auto"
           }
         >
           <div className="row justify-between mb-4">
@@ -56,12 +65,16 @@ export function Popover({ trigger, title, children }: Overlay) {
     </Pop.Root>
   );
 }
-export function Tooltip({ trigger, children }: Omit<Overlay, "title">) {
+export function Tooltip({
+  side,
+  trigger,
+  children,
+}: Omit<Overlay, "title"> & { side?: "right" | "top" }) {
   return (
     <Tip.Root>
       <Tip.Trigger render={trigger} />
       <Tip.Portal>
-        <Tip.Positioner className="z-50" sideOffset={6}>
+        <Tip.Positioner side={side} className="z-50" sideOffset={6}>
           <Tip.Popup className="rounded-md py-1 px-2 text-xs bg-foreground text-background">
             {children}
           </Tip.Popup>

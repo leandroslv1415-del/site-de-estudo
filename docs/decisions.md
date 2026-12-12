@@ -1,4 +1,4 @@
-﻿# Decisões técnicas
+# Decisões técnicas
 
 Decisões adotadas estão separadas das propostas ainda não aprovadas. A data refere-se ao dia em que a decisão foi registrada na Fase A.
 
@@ -105,9 +105,12 @@ A direção cromática índigo e o escopo do laboratório foram autorizados. A i
 As propostas a seguir não são decisões adotadas e não estão implementadas:
 
 - Identidade comercial definitiva.
-- App shell, navegação, página de visão geral e módulos de estudo.
+- Painel definitivo de visão geral e módulos de estudo.
 - Vade Mecum, legislação automatizada, biblioteca, anotações, questões, flashcards, revisão espaçada, planejamento e acompanhamento de desempenho.
 - Inteligência artificial, embeddings e busca contextual.
 - Banco de dados, autenticação, autorização, APIs externas, hospedagem, Docker, CI/CD e monetização.
 - Expansão para outras áreas do conhecimento além do encaixe conceitual já descrito na visão.
 
+## ADR-010 — Estrutura compartilhada da Fase C · 2026-12-12
+
+Adotados grupo de rotas do App Router, páginas estáticas explícitas e configuração tipada única. Assim cada módulo pode evoluir isoladamente e URLs desconhecidas continuam sob responsabilidade do Next. O laboratório permanece independente. Preferências locais reutilizam a inicialização do tema. O diálogo Base UI foi estendido para aceitar controle externo e largura maior. O indicador de desenvolvimento fica à direita para liberar Configurações. Organização visual sujeita a aprovação.

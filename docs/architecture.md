@@ -1,4 +1,4 @@
-﻿# Arquitetura
+# Arquitetura
 
 ## Stack adotada
 
@@ -65,7 +65,7 @@ Nesta fase não há serviços, repositórios, bancos, APIs externas nem regras d
 | Área | Responsabilidade atual |
 | --- | --- |
 | `src/app/` | Composição da rota e do documento HTML |
-| `src/components/` | Página temporária e controles reutilizáveis em `ui/` |
+| `src/components/` | Navegação em `shell/` e controles em `ui/` |
 | `src/lib/utils.ts` | Função `cn`, gerada pela configuração do shadcn/ui |
 | `docs/` | Decisões e contexto que não cabem no código |
 
@@ -81,10 +81,24 @@ O detalhamento está em `docs/decisions.md`. Em resumo: App Router, TypeScript s
 
 ## Limitações atuais
 
-- `/` permanece temporária. `/design-system` é uma página estática com um laboratório interativo local. `Laboratory` controla a navegação, `Reader` e `Samples` contêm amostras fictícias.
-- Não há navegação de produto, módulos, dados de estudo persistentes, autenticação ou integrações.
+- `/` contém um índice temporário dentro do layout compartilhado. `/design-system` é uma página estática com um laboratório interativo local. `Laboratory` controla a navegação, `Reader` e `Samples` contêm amostras fictícias.
+- Não há módulos funcionais, dados de estudo persistentes, autenticação ou integrações.
 - `src/app/globals.css` centraliza tokens semânticos e sua exposição pelo Tailwind. O layout aplica a escolha local de tema antes da hidratação.
 - A proposta de tipografia e os limites de compatibilidade estão em `design-system.md`.
 - Não há pipeline de CI/CD, contêiner ou hospedagem configurados.
 - Três plugins transitivos do `eslint-config-next` ainda declaram peer até o ESLint 9. O projeto usa o ESLint 10 suportado e não suprime esse aviso.
 
+## Estrutura da Fase C
+
+O grupo `src/app/(workspace)` preserva as URLs e compartilha layout de servidor entre a visão geral e onze páginas estáticas que usam `placeholder.tsx`. O laboratório é irmão do grupo. Cada rota pode substituir sua apresentação sem mudar o layout. A página temporária da fundação continua no repositório para preservar o teste histórico.
+
+`src/components/shell/navigation.ts` reúne rótulos, grupos, ícones e termos de busca. A correspondência de rota é exata. `chrome.tsx` usa usePathname e links do Next para a barra, painel móvel e caminho. `command-palette.tsx` filtra destinos locais e usa o roteador. O seletor de tema é compartilhado com o laboratório. Os componentes interativos formam as fronteiras cliente.
+
+- Geral — `/`
+- Conhecimento — `/vade-mecum`, `/biblioteca`, `/anotacoes`
+- Aprendizagem — `/questoes`, `/flashcards`, `/revisoes`, `/caderno-de-erros`
+- Organização — `/disciplinas`, `/planejamento`, `/desempenho`
+- Rodapé — `/configuracoes`
+- Laboratório independente — `/design-system`
+
+O script anterior à hidratação reconhece apenas light e dark para theme e collapsed para sidebar. Valores ausentes ou inválidos mantêm modo automático e barra expandida. Falha de gravação mantém os atributos do documento até a recarga. Não há persistência de conteúdo.

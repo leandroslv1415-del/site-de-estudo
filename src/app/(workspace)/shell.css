@@ -1,0 +1,42 @@
+﻿@reference "../globals.css";
+.desktop-nav {
+  width: 15.5rem;
+}
+.shell-group + .shell-group {
+  margin-top: 1.5rem;
+}
+.shell-group h2 {
+  @apply text-muted-foreground font-semibold text-xs mb-2 mx-3;
+}
+.shell-link {
+  @apply flex items-center px-3 gap-3 font-medium text-muted-foreground rounded-lg h-9 mb-0.5 hover:text-foreground hover:bg-hover transition-colors;
+}
+.shell-link[aria-current] {
+  @apply bg-selected text-primary font-semibold;
+}
+.shell-link[aria-current] svg {
+  stroke-width: 2.4;
+}
+html[data-sidebar="collapsed"] .desktop-nav {
+  width: 4rem;
+  & .shell-link span,
+  & .brand-text,
+  & h2 {
+    display: none;
+  }
+  & .shell-link,
+  & > div {
+    justify-content: center;
+    padding-inline: 0;
+  }
+  & .shell-group + .shell-group {
+    margin-top: 0.75rem;
+    border-top: 1px solid var(--border);
+    padding-top: 0.75rem;
+  }
+}
+@media (max-height: 50rem) {
+  .shell-group + .shell-group {
+    margin-top: 1rem;
+  }
+}

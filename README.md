@@ -1,8 +1,8 @@
-﻿# Ambiente de estudos
+# Ambiente de estudos
 
 Plataforma pessoal e experimental de estudos e gestão do conhecimento. A primeira área prevista é o Direito, com uma base técnica que poderá acolher outras áreas no futuro.
 
-A Fase B disponibiliza o [laboratório visual](http://localhost:3000/design-system) para avaliação. A rota `/` continua temporária. As funcionalidades de produto descritas em `docs/vision.md` são propostas e ainda não estão implementadas.
+A Fase B disponibiliza o [laboratório visual](http://localhost:3000/design-system) para avaliação. A rota `/` abre a estrutura da Fase C com um índice temporário de áreas. As funcionalidades de produto descritas em `docs/vision.md` são propostas e ainda não estão implementadas.
 
 ## Objetivos desta base
 
@@ -91,7 +91,7 @@ pnpm build
 └── arquivos de configuração do Next.js, TypeScript e ESLint
 ```
 
-Os diretórios `src/modules/`, `src/hooks/`, e `src/types/` fazem parte da organização prevista e serão criados quando houver código correspondente. A página atual é temporária e não representa a navegação definitiva.
+Os diretórios `src/modules/`, `src/hooks/`, e `src/types/` fazem parte da organização prevista e serão criados quando houver código correspondente. A navegação é compartilhada pelas rotas de produto.
 
 ## Documentação complementar
 
@@ -105,5 +105,4 @@ Os diretórios `src/modules/`, `src/hooks/`, e `src/types/` fazem parte da organ
 
 ## Estado atual
 
-Fase B em revisão. Use Ctrl+K ou ⌘K para buscar seções e Aa para ajustar a leitura. Somente a preferência de tema é persistida. As fases C a F permanecem pendentes.
-
+Fase C em revisão. Em [Visão geral](http://localhost:3000/), use Ctrl+K ou ⌘K para buscar páginas, setas para selecionar, Enter para abrir e Escape para fechar. No laboratório, o atalho filtra seções. Apenas tema e estado da barra lateral são salvos localmente. Os módulos e o painel definitivo continuam pendentes.

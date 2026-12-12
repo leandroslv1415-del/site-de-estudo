@@ -1,5 +1,5 @@
-﻿"use client";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+"use client";
+import { useEffect, useRef, useState } from "react";
 import {
   Layers,
   PanelsTopLeft,
@@ -12,9 +12,6 @@ import {
   Table2,
   BookOpen,
   GalleryVerticalEnd,
-  Sun,
-  Moon,
-  Monitor,
   PanelLeft,
   ChevronRight,
   Maximize2,
@@ -25,6 +22,7 @@ import {
 } from "lucide-react";
 import { Button, IconButton } from "@/components/ui/button";
 import { SearchInput } from "@/components/ui/controls";
+import { ThemeSelector } from "@/components/ui/theme-selector";
 import { Reader } from "@/app/design-system/reader";
 import { Samples } from "@/app/design-system/samples";
 
@@ -85,51 +83,6 @@ const pages = [
     "Estados de revisão com exemplos fictícios.",
   ],
 ] as const;
-function subscribe(callback: () => void) {
-  window.addEventListener("themechange", callback);
-  return () => window.removeEventListener("themechange", callback);
-}
-function Themes() {
-  const theme = useSyncExternalStore(
-    subscribe,
-    () => document.documentElement.dataset.theme || "system",
-    () => "system",
-  );
-  return (
-    <div
-      role="group"
-      aria-label="Tema"
-      className="row rounded-xl bg-secondary p-1 gap-0.5"
-    >
-      {(
-        [
-          ["light", "Claro", Sun],
-          ["dark", "Escuro", Moon],
-          ["system", "Automático", Monitor],
-        ] as const
-      ).map(([key, label, Icon]) => (
-        <IconButton
-          key={key}
-          label={label}
-          className="size-8 min-h-8 aria-pressed:bg-surface aria-pressed:shadow-sm aria-pressed:text-primary! aria-pressed:border-primary/40"
-          aria-pressed={theme === key}
-          onClick={() => {
-            document.documentElement.dataset.theme = key;
-            try {
-              localStorage.setItem("theme", key);
-            } catch {
-              /* Storage may be unavailable in private browsing. */
-            }
-            window.dispatchEvent(new Event("themechange"));
-          }}
-        >
-          <Icon />
-        </IconButton>
-      ))}
-    </div>
-  );
-}
-
 export function Laboratory() {
   const [page, setPage] = useState(0);
   const [hidden, setHidden] = useState(false);
@@ -268,7 +221,7 @@ export function Laboratory() {
                 {title}
               </span>
             </div>
-            <Themes />
+            <ThemeSelector />
           </header>
         )}
         <main className="mx-auto max-w-320 px-4 sm:px-8 lg:px-10 xl:px-12 py-7 sm:py-10">

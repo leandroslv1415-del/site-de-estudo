@@ -1,6 +1,6 @@
-﻿# Sistema visual em avaliação — Fase B
+# Sistema visual em avaliação — Fase B
 
-A direção índigo foi aprovada. A composição, a escala, a tipografia e os ajustes de contraste são propostas para revisão em [/design-system](http://localhost:3000/design-system). A paisagem em SVG identifica o documento fictício e separa seu título das ferramentas. Não há marca definitiva. A rota inicial continua temporária.
+A direção índigo foi aprovada. A composição, a escala, a tipografia e os ajustes de contraste são propostas para revisão em [/design-system](http://localhost:3000/design-system). A paisagem em SVG identifica o documento fictício e separa seu título das ferramentas. Não há marca definitiva. Desde a Fase C, a rota inicial usa a navegação compartilhada.
 
 ## Pesquisa pública
 
@@ -69,3 +69,9 @@ Use Ctrl+K ou ⌘K para filtrar seções. Em telas estreitas, abra o menu. Aa aj
 ## Verificação e limites
 
 Referência WCAG 2.2 AA. Testes de tokens verificam pares essenciais a 4,5:1 para texto e 3:1 para foco e bordas de campos. O laboratório usa foco visível, rótulos, teclado, estados ARIA e elementos nativos. As verificações pontuais não certificam conformidade. Faltam avaliação com tecnologia assistiva, zoom extremo e comparação entre mecanismos de navegador. Aprovação visual e avaliação de conforto em sessões longas permanecem abertas.
+
+## Fase C — Navegação em avaliação
+
+A proposta mantém Geist, tokens semânticos e Lucide. A barra mede 248 px ou 64 px na escala padrão. O cabeçalho ocupa 64 px. Abaixo de 64 rem, o menu abre em diálogo nativo com rolagem interna, Escape e fechamento ao navegar. A rota ativa combina peso, fundo e aria-current. No modo compacto, tooltips aparecem à direita. O link de salto leva ao conteúdo.
+
+A busca por páginas abre pelo cabeçalho ou Ctrl+K / ⌘K. Aceita termos alternativos e ignora acentos e caixa. Setas movem a opção ativa, Enter navega e Escape fecha. Não pesquisa dados de estudo. O índice inicial, o nome Estudos e o ícone de livro são provisórios. A paisagem continua restrita ao laboratório.
