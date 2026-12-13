@@ -41,3 +41,12 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Acervo legislativo local
+/minha-pasta/
+/data/legal-extraction/
+/data/acervo-legislativo/
+/data/acervo-legislativo-staging/
+/.venv/
+__pycache__/
+*.pyc

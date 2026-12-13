@@ -1,4 +1,4 @@
-# Roadmap do frontend
+# Roadmap do projeto
 
 Este roadmap é inicial e pode mudar conforme o projeto evoluir. Ele não autoriza a implementação automática da fase seguinte.
 
@@ -7,9 +7,17 @@ Este roadmap é inicial e pode mudar conforme o projeto evoluir. Ele não autori
 | A | Inicialização e fundação do projeto | Concluída nesta entrega, após as validações registradas no worklog |
 | B | Design System | Laboratório implementado, em revisão |
 | C | App Shell e navegação | Implementada, em revisão visual |
-| D | Página de visão geral | Pendente |
-| E | Estrutura inicial dos módulos | Pendente |
-| F | Auditoria e consolidação do frontend | Pendente |
+| D | Extração e organização do acervo legislativo | D.5 em revisão |
+| E | Infraestrutura Supabase e importação | Pendente |
+| F | Integração com fontes oficiais | Pendente |
+| G | Validação e atualização inicial do acervo | Pendente |
+| H | Sincronização automática e histórico legislativo | Pendente |
+| I | Interface funcional do Vade Mecum | Pendente |
+| J | Autenticação e usuários | Pendente |
+| K | Grifos, anotações e favoritos | Pendente |
+| L | Página de visão geral | Pendente |
+| M | Biblioteca inteligente | Pendente |
+| N | Inteligência artificial | Pendente |
 
 ## Fase A — Inicialização e fundação do projeto
 
@@ -23,16 +31,15 @@ Identidade visual, paleta, tipografia e componentes reutilizáveis. As decisões
 
 Estrutura persistente de navegação da aplicação.
 
-## Fase D — Página de visão geral
+## Fase D — Extração e organização do acervo legislativo
 
-Primeira página de orientação do ambiente de estudos, substituindo o índice temporário da Fase C.
+- D.1 — Diagnóstico técnico do PDF (aprovada para continuidade)
+- D.2 — Desenvolvimento do extrator (aprovada para continuidade)
+- D.2.1 — Revisão do extrator (aprovada para continuidade)
+- D.3 — Identificação e separação das normas (aprovada para continuidade)
+- D.4 — Estruturação dos dispositivos legais (aprovada para continuidade)
+- D.5 — Extração integral do acervo (em revisão)
+- D.6 — Auditoria de integridade (pendente)
+- D.7 — Consolidação e remoção do PDF do projeto (pendente)
 
-## Fase E — Estrutura inicial dos módulos
-
-Esqueleto dos módulos de produto, ainda sem as funcionalidades completas previstas na visão.
-
-## Fase F — Auditoria e consolidação do frontend
-
-Revisão da consistência técnica e visual do que tiver sido construído nas fases anteriores.
-
-Nenhuma fase posterior à C deve ser iniciada sem autorização expressa.
+A revisão de 13/12/2026 prioriza o acervo. A visão geral definitiva antes prevista para D passa a L. As antigas propostas de estrutura de módulos e auditoria do frontend não foram executadas como fases independentes. Nenhuma etapa após D.5 está autorizada. A remoção do original exige autorização expressa.

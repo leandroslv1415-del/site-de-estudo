@@ -94,3 +94,67 @@ Registro cronológico das atividades efetivamente realizadas no projeto.
 - pnpm typecheck, lint, test e build passaram. 12 testes em 4 arquivos, incluindo correspondência de rotas, termos alternativos, acentuação e busca vazia. HTTP 200 e título conferidos em 13 rotas.
 - Navegador Windows em 1920×1080, 1440×900, 1366×768, 1024×768, 768×1024 e 390×844. Verificados temas, preferência automática emulada, recarga, barra compacta, hover, foco, atalho Ctrl e Meta, busca sem resultados, seleção por seta e Enter, Escape, histórico, menu móvel e isolamento do laboratório. Sem novos erros de hidratação observados. Sem teste em Mac físico, leitor de tela ou armazenamento bloqueado.
 - Mantida ADR-005. Sem commit ou publicação. Avaliação estética pendente. Fase D não iniciada.
+
+## 2026-12-13 — D.1 em revisão
+
+- Fonte não rastreada, inicialmente sem regra de exclusão. Protegidos original, ambiente Python, caches e resultados. Hash SHA-256 conferido antes e depois. Nenhum arquivo do frontend alterado.
+- Python do PATH era atalho do Windows. Usado runtime local 3.12.16 com venv. pdftotext não disponível e tentativa de importação antes de terminar a instalação falhou. Poppler renderizou páginas e PDFium conferiu texto. Uma expressão exploratória falhou por conversão de caracteres no PowerShell e outra emitiu aviso de escape. Repetida a busca com UTF-8. Pip informou atualização disponível, sem atualização. Git avisou normalização LF/CRLF.
+- Conferidas árvore de páginas e 1.156 marcadores. Métricas em 707 páginas e 17 complementares fora da amostra. Comparação visual em 13 páginas e prova local em quatro. Nenhum tachado confirmado. [Diagnóstico](legal-acervo/diagnostic.md) e [estratégia](legal-acervo/extraction-strategy.md).
+- Scripts executados, pip check e testes JS aprovados (12 testes), typecheck, lint e build aprovados. Sem extração integral, atualização jurídica, compromisso de vigência, commit ou avanço para D.2.
+- Quatro JSON locais válidos em UTF-8. Porta 3000 recusou conexão. Em servidor de produção temporário restrito a 127.0.0.1:3191, HEAD retornou 200 na raiz e 404 nos caminhos do PDF e do JSON da amostra. Servidor temporário encerrado.
+
+## 2026-12-13 — Fase D.2 · Desenvolvimento do extrator legislativo
+
+- Implementado extrator determinístico em `scripts/legal-extraction/extractor.py` (versão `0.2.0-d2`, esquema `d2.v1`) usando PyMuPDF `2.2` e `psutil` `7.2.2`, sem alterar o frontend ou dependências JavaScript.
+- Suporte a seleção explícita de páginas/intervalos (`--pages`), lotes configuráveis (`--batch-size`), gravação progressiva em JSON Lines (`records.jsonl`), checkpoint atômico (`checkpoint.json`), retomada (`--resume`), prevenção de duplicidades por ID determinístico SHA-256 e verificação de integridade do PDF original (`a0b79af9ad4cb0ae09103164ffc606223524a956c48e7eb16cb56ed344a0f705`).
+- Implementados testes unitários e de integração em `scripts/legal-extraction/test_extractor.py` (4/4 aprovados, incluindo interrupção e retomada sem duplicidades).
+- Executada extração amostral nas 21 páginas prioritárias e fora de calibração (`145-146,375,439,649,653-658,666-667,1228,1589,2689,2800,9626-9627,10000,26100`) em `1,586 s` com pico de `99,81 MiB` de RSS.
+- Validações aprovadas: `unittest` (4/4), `pip check`, `pnpm typecheck`, `pnpm test` (12/12), `git diff --check`. Sem commits ou avanço para a Fase D.3.
+
+## 2026-12-13 — Fase D.2.1 · Revisão corretiva do extrator
+
+- Revisados checkpoints e recuperação em `scripts/legal-extraction/extractor.py`: adicionada validação de `extractor_version` e `schema_version` no `checkpoint.json`, recuperação de linha parcial truncada em `records.jsonl` (`_recover_jsonl`) e deduplicação por `id` na retomada.
+- Adicionada detecção de ambiguidade de layout multicoluna/tabular (`multicolumn_or_table_layout`) na ordenação visual sem descartar fragmentos.
+- Ampliados os testes em `scripts/legal-extraction/test_extractor.py` (7/7 aprovados), incluindo recuperação de escrita parcial, equivalência com execução contínua, rejeição de checkpoint incompatível e PDF sintético para tachado, sublinhado e divisória.
+- Documentados esquema `d2.v1`, comandos, dependências e checkpoints em `docs/legal-acervo/extraction-strategy.md`.
+- Validações finais aprovadas: `unittest` (7/7), `pip check`, `pnpm typecheck`, `pnpm lint`, `pnpm test` (12/12), `pnpm build` e `git diff --check`. Sem commits ou avanço para a Fase D.3.
+
+## 2026-12-13 — Fase D.3 · Identificação e separação das normas jurídicas
+
+- Implementado separador determinístico `scripts/legal-extraction/separator.py` (`0.3.0-d3`, esquema `d3.v1`) consumindo `records.jsonl` (`d2.v1`) sem depender do PDF.
+- Implementados testes em `scripts/legal-extraction/test_separator.py` (transição LINDB → Decreto 9.830/2019 na página 658, intervalos descontínuos, duplicidades e invariante sem perdas).
+- Executado sobre a amostra de 21 páginas (942 registros): 15 normas identificadas, 235 fragmentos associados, 342 editoriais, 365 pendentes (`zero_loss_ok: true`), 8 inconsistências registradas.
+- Validações aprovadas: `unittest` (10/10), `pip check`, `pnpm typecheck`, `pnpm lint`, `pnpm test` (12/12), `pnpm build` e `git diff --check`. Sem commits ou avanço para a Fase D.4.
+
+## 2026-12-13 — Fase D.4 · Estruturação dos dispositivos legais
+
+- Implementado estruturador determinístico `scripts/legal-extraction/structurer.py` (`0.4.0-d4`, esquema `d4.v1`) consumindo `d3-runs` sem acesso ao PDF, gerando `dispositivos.json` canônico e `texto.md` derivado.
+- Implementados testes em `scripts/legal-extraction/test_structurer.py` (hierarquia, `Art. 10-A`, `revogado`/`vetado`, deshifenização, anexos, JSON↔Markdown e fluxo completo E2E nas páginas contínuas `649-667`).
+- Na amostra contínua `649-667` (LINDB + Decreto 9.830/2019, 781 registros): `637` associados (81,6%), `137` editoriais (17,5%), apenas `7` pendentes (`0,9%`), contra `38,7%` pendentes na amostra descontínua da D.3; `218` dispositivos estruturados (`111` LINDB, `107` Decreto 9.830/2019).
+- Validações aprovadas: `unittest` (12/12), `pip check`, `pnpm typecheck`, `pnpm lint`, `pnpm test` (12/12), `pnpm build` e `git diff --check`. Sem commits ou avanço para a Fase D.5.
+
+## 2026-12-13 — Fase D.5 · Extração integral do acervo legislativo
+
+- Executado pipeline integral sobre todas as 30.655 páginas em `data/legal-extraction/d5-full/`:
+  - `extractor.py --pages "1-30655" --batch-size 500`: `218,72 s`, pico `457,4 MiB` RSS, `1.062.114` registros.
+  - `separator.py`: `825.823` associados (77,75%), `103.346` editoriais (9,73%), `132.945` pendentes (12,52%), `zero_loss_ok: true`, `4.412` ocorrências, `1.566` inconsistências.
+  - `structurer.py`: `4.412` normas/ocorrências processadas, `247.884` dispositivos estruturados.
+- Validações aprovadas: `unittest` (12/12), `pip check`, `pnpm typecheck`, `pnpm lint`, `pnpm test` (12/12), `pnpm build` e `git diff --check`. PDF original preservado; sem commits ou avanço para a D.6.
+
+## 2026-12-13 — D.5 · Reexecução e conferência por identificador
+
+A execução anterior foi preservada e substituída como referência por [esta reexecução](legal-acervo/full-run.md). Detectadas citações e índices como falsas normas. Ajustados o perfil de separação, títulos multilinha, notas, hierarquia, encerramento e a recuperação de erro de permissão no checkpoint. Validada visualmente a p. 19.024 e processada a amostra 19.024–19.029 antes da reextração completa.
+
+- 30.655 páginas, 158 sem texto, nenhuma falha de página. SHA-256 do original preservado e JSONL idêntico ao anterior.
+- 1.062.114 IDs conferidos individualmente, 1.428 IDs normativos provisórios, 1.523 ocorrências e 249.234 nós. Catálogo e verificação em `data/legal-extraction/d5-rerun/`. Usar `d3-final/`.
+- 15 testes Python, pip check, typecheck, lint, 12 testes Vitest e build aprovados. Git diff --check com aviso LF/CRLF preexistente em .gitignore.
+- Processamento concluído com pendências de classificação, incluindo 104.021 fragmentos e 166 ocorrências parciais. Sem validação oficial, alteração do frontend, commit, publicação ou início da D.6.
+
+## 2026-12-13 ? D.6/D.7 ? Consolida??o t?cnica e arquivamento do PDF
+
+- Publicada a refer?ncia local em `data/acervo-legislativo/` com 1.428 IDs normativos provis?rios, 1.523 ocorr?ncias e 249.234 n?s, dos quais 55.797 artigos. Reutilizadas as sa?das finais da D.5 com links f?sicos NTFS e verificados os 1.062.114 fragmentos antes e depois da retirada do PDF.
+- Preservados 95 grupos divergentes, 166 ocorr?ncias parciais, 104.021 fragmentos pendentes, 458 sinais hist?ricos e 25.149 conflitos de identificador-base. Conferidas 158 p?ginas sem texto e registradas 23 candidatas ? revis?o de conte?do em imagem.
+- Arquivado o original de 125.485.166 bytes em `../backup-acervo-legislativo/`. O SHA-256 permaneceu a0b79af9ad4cb0ae09103164ffc606223524a956c48e7eb16cb56ed344a0f705. Confirmada a aus?ncia do original no projeto.
+- Su?te Python padr?o com 11 testes aprovados e cinco testes opcionais da edi??o real dispensados. Em execu??o separada usando o arquivo arquivado, 16 testes aprovados. O verificador integral em modo somente leitura e o pip check passaram.
+- Refer?ncia, instru??es e limita??es registradas no [relat?rio de consolida??o](legal-acervo/consolidation.md). A Fase E permanece pendente e a valida??o jur?dica integra a Fase G.
+- Com o PDF arquivado, passaram pnpm typecheck, pnpm lint, pnpm test (12/12), pnpm build (15 p?ginas geradas) e git diff --check. O Git mant?m altera??es locais nos scripts, na documenta??o e no ignore. Os arquivos do acervo continuam fora do rastreamento.
