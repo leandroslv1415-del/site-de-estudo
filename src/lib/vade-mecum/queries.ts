@@ -5,6 +5,11 @@ import {
   parseLegalQuery,
   scoreLegalSearchCandidate,
 } from "@/lib/vade-mecum/search";
+import {
+  mapNormRelations,
+  type NormRelationItem,
+  type RawNormRelationRow,
+} from "@/lib/vade-mecum/relations";
 
 export const CATALOG_SPECIES = [
   "Constituição Federal",
@@ -153,6 +158,7 @@ export interface NormDetailResult {
   occurrences: NormOccurrenceItem[];
   activeOccurrence: NormOccurrenceItem | null;
   devices: NormDeviceItem[];
+  relations: NormRelationItem[];
 }
 
 const NORM_SELECT =
@@ -773,20 +779,54 @@ export async function fetchNormDetail(
     return null;
   }
 
-  const [enrichedNorm] = await attachEditorialToNorms([
-    normData as CatalogNormItem,
+  const [
+    [enrichedNorm],
+    { data: occData, error: occError },
+    { data: relRows },
+  ] = await Promise.all([
+    attachEditorialToNorms([normData as CatalogNormItem]),
+    supabase
+      .from("legal_norm_occurrences")
+      .select(
+        "id, occurrence_id, provisional_norm_id, start_page, end_page, identification_status, extraction_completeness, validation_status, devices_count",
+      )
+      .eq("norm_id", normData.id)
+      .order("occurrence_id", { ascending: true }),
+    supabase
+      .from("legal_norm_relations")
+      .select(
+        "id, source_norm_id, target_norm_id, relation_type, nature, priority, evidence",
+      )
+      .or(`source_norm_id.eq.${normData.id},target_norm_id.eq.${normData.id}`)
+      .order("priority", { ascending: true })
+      .limit(12),
   ]);
-
-  const { data: occData, error: occError } = await supabase
-    .from("legal_norm_occurrences")
-    .select(
-      "id, occurrence_id, provisional_norm_id, start_page, end_page, identification_status, extraction_completeness, validation_status, devices_count",
-    )
-    .eq("norm_id", normData.id)
-    .order("occurrence_id", { ascending: true });
 
   if (occError) {
     throw new Error(`Erro ao carregar ocorrências: ${occError.message}`);
+  }
+
+  let relations: NormRelationItem[] = [];
+  const rawRelations = (relRows ?? []) as RawNormRelationRow[];
+  if (rawRelations.length > 0) {
+    const otherIds = Array.from(
+      new Set(
+        rawRelations.map((r) =>
+          r.source_norm_id === normData.id
+            ? r.target_norm_id
+            : r.source_norm_id,
+        ),
+      ),
+    );
+    const { data: relatedNormRows } = await supabase
+      .from("legal_norms")
+      .select(NORM_SELECT)
+      .in("id", otherIds);
+    const enrichedRelated = await attachEditorialToNorms(
+      (relatedNormRows ?? []) as CatalogNormItem[],
+    );
+    const relatedById = new Map(enrichedRelated.map((n) => [n.id, n]));
+    relations = mapNormRelations(rawRelations, normData.id, relatedById);
   }
 
   const occurrences = (occData ?? []) as NormOccurrenceItem[];
@@ -851,5 +891,6 @@ export async function fetchNormDetail(
     occurrences,
     activeOccurrence,
     devices,
+    relations,
   };
 }

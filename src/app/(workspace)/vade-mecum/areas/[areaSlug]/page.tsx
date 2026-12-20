@@ -60,7 +60,7 @@ export default async function VadeMecumAreaDetailPage({
   const { sub } = await searchParams;
   const detail = await fetchAreaDetail(areaSlug, sub);
 
-  if (!detail) {
+  if (!detail || (sub && !detail.activeSubarea)) {
     notFound();
   }
 

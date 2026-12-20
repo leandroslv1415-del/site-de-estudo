@@ -11,6 +11,10 @@ import {
   GitBranch,
 } from "lucide-react";
 import { Alert, Badge, EmptyState } from "@/components/ui/controls";
+import {
+  formatNormTechnicalLine,
+  getNormDisplayTitle,
+} from "@/components/vade-mecum/norm-card";
 import { fetchNormDetail } from "@/lib/vade-mecum/queries";
 
 export const instant = false;
@@ -32,8 +36,7 @@ export async function generateMetadata({
   if (!detail) {
     return { title: "Norma não encontrada · Vade Mecum" };
   }
-  const displayTitle =
-    detail.norm.official_identifiers?.senado?.norma_nome || detail.norm.title;
+  const displayTitle = getNormDisplayTitle(detail.norm);
   return {
     title: `${displayTitle} · Vade Mecum`,
     description: detail.norm.ementa ?? `Leitura de ${displayTitle}`,
@@ -55,13 +58,13 @@ export default async function VadeMecumNormReaderPage({
     notFound();
   }
 
-  const { norm, occurrences, activeOccurrence, devices } = detail;
+  const { norm, occurrences, activeOccurrence, devices, relations } = detail;
   const isLinked = norm.validation_status === "official_metadata_linked";
   const officialUrl = norm.official_identifiers?.senado?.url_documento ?? null;
   const urnLexml = norm.official_identifiers?.urn_lexml ?? null;
-  const displayTitle =
-    norm.official_identifiers?.senado?.norma_nome || norm.title;
+  const displayTitle = getNormDisplayTitle(norm);
   const publicationDate = formatIsoDatePtBr(norm.publication_date);
+  const visibleRelations = relations.slice(0, 8);
 
   return (
     <div className="mx-auto max-w-7xl space-y-5 px-3 py-5 sm:px-7">
@@ -203,6 +206,63 @@ export default async function VadeMecumNormReaderPage({
           )}
         />
       )}
+
+      {visibleRelations.length > 0 ? (
+        <section
+          aria-labelledby="related-legislation-heading"
+          className="panel p-6 sm:p-8 space-y-4"
+        >
+          <div className="space-y-1">
+            <h2
+              id="related-legislation-heading"
+              className="text-lg font-semibold tracking-tight"
+            >
+              Legislação relacionada
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Normas conectadas por vínculo jurídico ou referência de estudo.
+            </p>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            {visibleRelations.map((rel) => {
+              const relTitle = getNormDisplayTitle(rel.norm);
+              const relTech = formatNormTechnicalLine(rel.norm);
+              const shortCode = rel.norm.editorial?.short_code;
+              const isLegal = rel.nature === "legal";
+
+              return (
+                <Link
+                  key={rel.id}
+                  href={`/vade-mecum/${rel.norm.canonical_slug}`}
+                  className="group rounded-xl border bg-surface p-4 hover:border-primary hover:bg-hover/50 transition-colors space-y-1.5"
+                >
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <span
+                      className={
+                        isLegal
+                          ? "rounded bg-accent px-1.5 py-0.5 font-medium text-primary"
+                          : "rounded border px-1.5 py-0.5 font-medium text-muted-foreground"
+                      }
+                    >
+                      {rel.label}
+                    </span>
+                    {shortCode ? (
+                      <span className="font-semibold text-primary">
+                        {shortCode}
+                      </span>
+                    ) : null}
+                  </div>
+                  <div className="text-sm font-semibold text-foreground group-hover:text-primary">
+                    {relTitle}
+                  </div>
+                  <div className="text-xs text-muted-foreground">{relTech}</div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }

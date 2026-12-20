@@ -265,3 +265,10 @@ A execução anterior foi preservada e substituída como referência por [esta r
 - Implementada busca jurídica em `src/lib/vade-mecum/search.ts` e `src/lib/vade-mecum/queries.ts` com expansão determinística de ano de 2 dígitos (`00–29` → `2000–2029`, `30–99` → `1930–1999`), ranking em 9 níveis e integração à RPC `search_legal_norms`.
 - Reestruturado `/vade-mecum` como hub didático (busca, 10 destaques do banco, 8 áreas em destaque, 4 coleções e entrada para todo o acervo) e criadas rotas `/vade-mecum/areas`, `/vade-mecum/areas/[areaSlug]`, `/vade-mecum/colecoes/[colecao]` e `/vade-mecum/todas`, além de `src/components/vade-mecum/norm-card.tsx`.
 - Validados `next typegen`, `pnpm typecheck`, `pnpm lint` (`0` erros), `pnpm test` (`51/51` em `8` arquivos), `pnpm build` (`20/20` páginas), `git diff --check`, `12` rotas reais (`HTTP 200`) e `19/19` buscas obrigatórias retornando a norma esperada em 1º lugar. `Reader` e acervo jurídico preservados intactos.
+
+## 2026-12-20 — Fase 5 · Refinamento final, relações e fechamento do Vade Mecum
+
+- Removidos `src/lib/vade-mecum/codes.ts` e `src/lib/vade-mecum/codes.test.ts` após confirmar ausência de dependências na UI e na busca.
+- Integrada seção discreta `Legislação relacionada` abaixo do `Reader` em `src/app/(workspace)/vade-mecum/[slug]/page.tsx` via `src/lib/vade-mecum/relations.ts` e `fetchNormDetail()` (query paralela com ocorrências, sem N+1), diferenciando relações jurídicas (`Regulamenta`, `Regulamentada por`, `Altera`, `Alterada por`) e didáticas (`Relacionada a`, `Especializa`), limitada a 8 itens.
+- Atualizado `src/app/(workspace)/vade-mecum/loading.tsx` para refletir a Home Hub e adicionado `notFound()` para subárea inválida (`?sub=...`) em `src/app/(workspace)/vade-mecum/areas/[areaSlug]/page.tsx`.
+- Adicionados testes em `src/lib/vade-mecum/relations.test.ts`; validados `next typegen`, `pnpm typecheck`, `pnpm lint` (`0` erros), `pnpm test` (`51/51` em `8` arquivos), `pnpm build` (`20/20` páginas), `git diff --check` e `14` rotas reais (`HTTP 200`, `missing=[]`). Reorganização didática do Vade Mecum encerrada.
