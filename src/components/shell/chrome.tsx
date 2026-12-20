@@ -188,7 +188,7 @@ function Breadcrumbs() {
     </nav>
   );
 }
-export function Header() {
+export function Header({ children }: { children?: React.ReactNode }) {
   return (
     <header className="row sticky top-0 z-10 bg-surface border-b px-3 sm:px-6 h-16">
       <Toggle />
@@ -198,6 +198,7 @@ export function Header() {
       <div className="row ml-auto sm:gap-4">
         <CommandPalette />
         <ThemeSelector />
+        {children}
       </div>
     </header>
   );

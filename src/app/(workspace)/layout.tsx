@@ -1,5 +1,6 @@
 ﻿import { Sidebar, Header } from "@/components/shell/chrome";
-import type { ReactNode } from "react";
+import { Account } from "@/components/shell/account";
+import { Suspense, type ReactNode } from "react";
 import "./shell.css";
 export default function Workspace({ children }: { children: ReactNode }) {
   return (
@@ -12,7 +13,11 @@ export default function Workspace({ children }: { children: ReactNode }) {
       </a>
       <Sidebar />
       <div className="min-w-0 flex-1">
-        <Header />
+        <Header>
+          <Suspense fallback={<span className="w-14" aria-hidden />}>
+            <Account />
+          </Suspense>
+        </Header>
         <main id="content" tabIndex={-1} className="focus:outline-none">
           {children}
         </main>
