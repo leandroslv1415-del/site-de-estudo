@@ -42,7 +42,6 @@ export function FavoriteNormButton({
         return;
       }
       setIsFavorite(res.isFavorite);
-      router.refresh();
     });
   }
 

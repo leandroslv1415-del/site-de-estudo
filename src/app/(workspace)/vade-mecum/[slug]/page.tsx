@@ -213,10 +213,19 @@ export default async function VadeMecumNormReaderPage({
           normSlug={norm.canonical_slug}
           isAuthenticated={personalState.authenticated}
           initialNotesByDeviceId={personalState.notesByDeviceId}
+          initialHighlightsByDeviceId={personalState.highlightsByDeviceId}
           blocks={devices.map(
-            ({ id, device_order, device_type, text_content, label }) => ({
+            ({
+              id,
+              device_version_id,
+              device_order,
+              device_type,
+              text_content,
+              label,
+            }) => ({
               id: "dev-" + device_order,
               deviceId: id,
+              deviceVersionId: device_version_id,
               label,
               type: device_type,
               text: text_content || label,

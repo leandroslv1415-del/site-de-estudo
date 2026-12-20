@@ -142,6 +142,7 @@ export interface NormOccurrenceItem {
 
 export interface NormDeviceItem {
   id: string;
+  device_version_id: string | null;
   source_device_id: string;
   parent_id: string | null;
   device_type: string;
@@ -846,7 +847,7 @@ export async function fetchNormDetail(
       const { data: devRows, error: devError } = await supabase
         .from("legal_devices")
         .select(
-          "id, source_device_id, parent_id, device_type, label, device_order, legal_device_versions(version_kind, text_content, source_legal_state, validation_status, created_at)",
+          "id, source_device_id, parent_id, device_type, label, device_order, legal_device_versions(id, version_kind, text_content, source_legal_state, validation_status, created_at)",
         )
         .eq("occurrence_id", activeOccurrence.id)
         .order("device_order", { ascending: true })
@@ -866,6 +867,7 @@ export async function fetchNormDetail(
         const latestVersion = versions[0];
         devices.push({
           id: row.id,
+          device_version_id: latestVersion?.id ?? null,
           source_device_id: row.source_device_id,
           parent_id: row.parent_id,
           device_type: row.device_type,

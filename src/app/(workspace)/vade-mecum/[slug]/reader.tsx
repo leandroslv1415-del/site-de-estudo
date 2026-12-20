@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import {
   ArrowUp,
   ChevronUp,
@@ -18,11 +18,28 @@ import {
   DeviceNotePanel,
   type SelectedDeviceTarget,
 } from "@/components/vade-mecum/device-note-panel";
+import { HighlightPopover } from "@/components/vade-mecum/highlight-popover";
+import {
+  createHighlightAction,
+  deleteHighlightAction,
+  updateHighlightColorAction,
+} from "@/app/(workspace)/vade-mecum/[slug]/actions";
+import {
+  HIGHLIGHT_COLOR_META,
+  extractPrefixSuffix,
+  hasRangeOverlap,
+  resolveDeviceHighlights,
+  type HighlightColor,
+  type ResolvedHighlight,
+  type SavedDeviceHighlight,
+} from "@/lib/study/highlights";
+import { MAX_HIGHLIGHT_LENGTH } from "@/lib/study/validation";
 import type { SavedDeviceNote } from "@/lib/study/personal-reader";
 
 type Block = {
   id: string;
   deviceId?: string;
+  deviceVersionId?: string | null;
   label?: string;
   type: string;
   text: string;
@@ -62,16 +79,38 @@ const styles: Record<string, string> = {
 };
 const storageKey = "vade:typography";
 
+type HighlightPopoverState =
+  | {
+      mode: "create";
+      top: number;
+      left: number;
+      deviceId: string;
+      deviceVersionId: string;
+      selectedText: string;
+      startOffset: number;
+      endOffset: number;
+      prefixText: string;
+      suffixText: string;
+    }
+  | {
+      mode: "edit";
+      top: number;
+      left: number;
+      highlight: ResolvedHighlight;
+    };
+
 export function Reader({
   blocks,
   normSlug = "",
   isAuthenticated = false,
   initialNotesByDeviceId = {},
+  initialHighlightsByDeviceId = {},
 }: {
   blocks: Block[];
   normSlug?: string;
   isAuthenticated?: boolean;
   initialNotesByDeviceId?: Record<string, SavedDeviceNote>;
+  initialHighlightsByDeviceId?: Record<string, SavedDeviceHighlight[]>;
 }) {
   const [size, setSize] = useState(18);
   const [serif, setSerif] = useState(true);
@@ -83,8 +122,14 @@ export function Reader({
   const [notesByDeviceId, setNotesByDeviceId] = useState<
     Record<string, SavedDeviceNote>
   >(initialNotesByDeviceId);
+  const [highlightsByDeviceId, setHighlightsByDeviceId] = useState<
+    Record<string, SavedDeviceHighlight[]>
+  >(initialHighlightsByDeviceId);
   const [selectedDevice, setSelectedDevice] =
     useState<SelectedDeviceTarget | null>(null);
+  const [popover, setPopover] = useState<HighlightPopoverState | null>(null);
+  const [highlightError, setHighlightError] = useState<string | null>(null);
+  const [isHighlightPending, startHighlightTransition] = useTransition();
   const article = useRef<HTMLElement>(null);
   const side = useRef<HTMLElement>(null);
   const outline = useMemo(() => {
@@ -149,90 +194,246 @@ export function Reader({
       panel.scrollTop = current.offsetTop - panel.clientHeight / 2;
   }, [active, focus]);
 
-  const { content, count } = useMemo(() => {
-    let count = 0;
+  const { searchRegex, blockMatchOffsets, count } = useMemo(() => {
     const term = query.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const pattern = term ? new RegExp("(" + term + ")", "giu") : null;
-    const content = blocks.map(({ id, deviceId, label, type, text }) => {
-      const level = levels[type];
-      const Tag = level ? "h3" : "p";
-      const parts = pattern ? text.split(pattern) : [text];
-      const canAnnotate = Boolean(deviceId && ANNOTATABLE_TYPES.has(type));
-      const hasNote = Boolean(deviceId && notesByDeviceId[deviceId]);
-      const isSelected = Boolean(
-        deviceId && selectedDevice?.deviceId === deviceId,
-      );
-
-      const inner = (
-        <Tag
-          id={id}
-          aria-level={level ? level + 1 : undefined}
-          className={
-            "scroll-mt-48 first:mt-0 " +
-            (styles[type] ?? "mt-3") +
-            (canAnnotate ? " pr-9" : "") +
-            (isSelected ? " rounded-md bg-selected/50" : "")
-          }
-        >
-          {parts.map((part, i) =>
-            i % 2 ? (
-              <mark
-                key={i}
-                data-match={count++}
-                className="bg-selected text-primary aria-[current]:bg-primary aria-[current]:text-primary-foreground"
-              >
-                {part}
-              </mark>
-            ) : type === "artigo" && i === 0 ? (
-              <ArticleText key={i} text={part} />
-            ) : (
-              part
-            ),
-          )}
-        </Tag>
-      );
-
-      if (!canAnnotate || !deviceId) {
-        return <div key={id}>{inner}</div>;
+    if (!term) {
+      return {
+        searchRegex: null as RegExp | null,
+        blockMatchOffsets: [] as number[],
+        count: 0,
+      };
+    }
+    const regex = new RegExp(term, "giu");
+    const offsets: number[] = [];
+    let total = 0;
+    for (const block of blocks) {
+      offsets.push(total);
+      const matches = block.text.match(regex);
+      if (matches) {
+        total += matches.length;
       }
+    }
+    return {
+      searchRegex: regex,
+      blockMatchOffsets: offsets,
+      count: total,
+    };
+  }, [blocks, query]);
 
-      return (
-        <div key={id} className="group relative">
-          {inner}
-          <button
-            type="button"
-            onClick={() =>
-              setSelectedDevice({
-                deviceId,
-                anchorId: id,
-                label: label || "Dispositivo",
-                text,
-              })
-            }
-            aria-label={
-              hasNote
-                ? `Editar anotação em ${label || "dispositivo"}`
-                : `Anotar ${label || "dispositivo"}`
-            }
-            aria-pressed={isSelected}
-            title={hasNote ? "Ver ou editar anotação" : "Anotar dispositivo"}
-            className={`absolute top-1 right-0 inline-flex size-7 items-center justify-center rounded-md border text-xs transition-opacity ${
-              hasNote || isSelected
-                ? "border-primary/40 bg-selected text-primary opacity-100"
-                : "border-transparent bg-surface/90 text-muted-foreground opacity-70 hover:border-border hover:text-foreground lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100"
-            }`}
-          >
-            {hasNote ? (
-              <MessageSquareText className="size-3.5!" />
-            ) : (
-              <NotebookPen className="size-3.5!" />
-            )}
-          </button>
-        </div>
-      );
+  const blocksByDeviceId = useMemo(() => {
+    const map = new Map<string, Block>();
+    for (const b of blocks) {
+      if (b.deviceId) map.set(b.deviceId, b);
+    }
+    return map;
+  }, [blocks]);
+
+  useEffect(() => {
+    if (!popover) return;
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setPopover(null);
+        setHighlightError(null);
+      }
+    }
+    function handlePointerDown(event: PointerEvent) {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("[data-highlight-popover='true']")) return;
+      if (target?.closest("[data-highlight-id]")) return;
+      setPopover(null);
+      setHighlightError(null);
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("pointerdown", handlePointerDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("pointerdown", handlePointerDown);
+    };
+  }, [popover]);
+
+  const handleSelectNote = useCallback((target: SelectedDeviceTarget) => {
+    setSelectedDevice(target);
+  }, []);
+
+  const handleClickHighlight = useCallback(
+    (highlight: ResolvedHighlight, rect: DOMRect) => {
+      const selection = window.getSelection();
+      if (selection && !selection.isCollapsed) return;
+      setHighlightError(null);
+      setPopover({
+        mode: "edit",
+        top: Math.max(56, rect.top - 8),
+        left: Math.min(window.innerWidth - 140, Math.max(140, rect.left + rect.width / 2)),
+        highlight,
+      });
+    },
+    [],
+  );
+
+  const handleArticleMouseUp = useCallback(() => {
+    const selection = window.getSelection();
+    if (!selection || selection.isCollapsed || selection.rangeCount === 0) {
+      return;
+    }
+
+    const range = selection.getRangeAt(0);
+    const startEl = findDeviceElement(range.startContainer);
+    const endEl = findDeviceElement(range.endContainer);
+
+    if (!startEl || !endEl || startEl !== endEl) {
+      setPopover(null);
+      setHighlightError(null);
+      return;
+    }
+
+    const deviceId = startEl.dataset.deviceId;
+    const deviceVersionId = startEl.dataset.deviceVersionId;
+    if (!deviceId) return;
+
+    const block = blocksByDeviceId.get(deviceId);
+    if (!block) return;
+
+    const preRange = document.createRange();
+    preRange.selectNodeContents(startEl);
+    preRange.setEnd(range.startContainer, range.startOffset);
+    const startOffset = preRange.toString().length;
+    const selectedText = range.toString();
+    const endOffset = startOffset + selectedText.length;
+
+    if (
+      !selectedText.trim() ||
+      selectedText.length > MAX_HIGHLIGHT_LENGTH ||
+      endOffset <= startOffset ||
+      block.text.slice(startOffset, endOffset) !== selectedText
+    ) {
+      return;
+    }
+
+    const existing = resolveDeviceHighlights(
+      block.text,
+      highlightsByDeviceId[deviceId] ?? [],
+      deviceVersionId || null,
+    );
+    const overlaps = existing.some((h) =>
+      hasRangeOverlap(h.resolvedStart, h.resolvedEnd, startOffset, endOffset),
+    );
+    if (overlaps) {
+      return;
+    }
+
+    if (!deviceVersionId && isAuthenticated) {
+      return;
+    }
+
+    const rect = range.getBoundingClientRect();
+    const { prefixText, suffixText } = extractPrefixSuffix(
+      block.text,
+      startOffset,
+      endOffset,
+    );
+
+    setHighlightError(null);
+    setPopover({
+      mode: "create",
+      top: Math.max(56, rect.top - 8),
+      left: Math.min(window.innerWidth - 140, Math.max(140, rect.left + rect.width / 2)),
+      deviceId,
+      deviceVersionId: deviceVersionId ?? "",
+      selectedText,
+      startOffset,
+      endOffset,
+      prefixText,
+      suffixText,
     });
-    return { content, count };
-  }, [blocks, query, notesByDeviceId, selectedDevice?.deviceId]);
+  }, [blocksByDeviceId, highlightsByDeviceId, isAuthenticated]);
+
+  function handleSelectHighlightColor(color: HighlightColor) {
+    if (!popover) return;
+    setHighlightError(null);
+
+    if (popover.mode === "create") {
+      const payload = {
+        deviceId: popover.deviceId,
+        deviceVersionId: popover.deviceVersionId,
+        selectedText: popover.selectedText,
+        startOffset: popover.startOffset,
+        endOffset: popover.endOffset,
+        prefixText: popover.prefixText,
+        suffixText: popover.suffixText,
+        color,
+      };
+      startHighlightTransition(async () => {
+        const res = await createHighlightAction(payload);
+        if (!res.ok) {
+          setHighlightError(res.error);
+          return;
+        }
+        setHighlightsByDeviceId((prev) => {
+          const list = prev[res.highlight.deviceId] ?? [];
+          return {
+            ...prev,
+            [res.highlight.deviceId]: [...list, res.highlight],
+          };
+        });
+        window.getSelection()?.removeAllRanges();
+        setPopover(null);
+      });
+      return;
+    }
+
+    const targetHighlight = popover.highlight;
+    if (targetHighlight.color === color) {
+      setPopover(null);
+      return;
+    }
+
+    startHighlightTransition(async () => {
+      const res = await updateHighlightColorAction(targetHighlight.id, color);
+      if (!res.ok) {
+        setHighlightError(res.error);
+        return;
+      }
+      setHighlightsByDeviceId((prev) => {
+        const list = prev[targetHighlight.deviceId] ?? [];
+        return {
+          ...prev,
+          [targetHighlight.deviceId]: list.map((item) =>
+            item.id === targetHighlight.id ? { ...item, color: res.color } : item,
+          ),
+        };
+      });
+      setPopover(null);
+    });
+  }
+
+  function handleDeleteHighlight() {
+    if (!popover || popover.mode !== "edit") return;
+    const targetHighlight = popover.highlight;
+    setHighlightError(null);
+
+    startHighlightTransition(async () => {
+      const res = await deleteHighlightAction(targetHighlight.id);
+      if (!res.ok) {
+        setHighlightError(res.error);
+        return;
+      }
+      setHighlightsByDeviceId((prev) => {
+        const list = prev[targetHighlight.deviceId] ?? [];
+        const nextList = list.filter((item) => item.id !== targetHighlight.id);
+        if (nextList.length === 0) {
+          const next = { ...prev };
+          delete next[targetHighlight.deviceId];
+          return next;
+        }
+        return {
+          ...prev,
+          [targetHighlight.deviceId]: nextList,
+        };
+      });
+      setPopover(null);
+    });
+  }
+
   useEffect(() => {
     const match = article.current?.querySelector<HTMLElement>(
       '[data-match="' + index + '"]',
@@ -241,7 +442,7 @@ export function Reader({
     match.setAttribute("aria-current", "true");
     match.scrollIntoView({ block: "center" });
     return () => match.removeAttribute("aria-current");
-  }, [index, content]);
+  }, [index, blocks, query]);
   function move(delta: number) {
     if (count) setIndex((i) => (i + delta + count) % count);
   }
@@ -366,6 +567,7 @@ export function Reader({
         )}
         <article
           ref={article}
+          onMouseUp={handleArticleMouseUp}
           className="panel min-w-0 flex-1 px-4 py-7 sm:p-9"
         >
           <div
@@ -375,7 +577,23 @@ export function Reader({
               (serif ? "font-reading" : "font-sans")
             }
           >
-            {content}
+            {blocks.map((block, i) => (
+              <DeviceRow
+                key={block.id}
+                block={block}
+                searchRegex={searchRegex}
+                baseMatchIndex={blockMatchOffsets[i] ?? 0}
+                hasNote={Boolean(block.deviceId && notesByDeviceId[block.deviceId])}
+                isSelected={Boolean(
+                  block.deviceId && selectedDevice?.deviceId === block.deviceId,
+                )}
+                highlights={
+                  block.deviceId ? highlightsByDeviceId[block.deviceId] : undefined
+                }
+                onSelectNote={handleSelectNote}
+                onClickHighlight={handleClickHighlight}
+              />
+            ))}
           </div>
         </article>
         {selectedDevice ? (
@@ -442,8 +660,250 @@ export function Reader({
           </Dialog>
         </div>
       ) : null}
+      {popover ? (
+        <HighlightPopover
+          mode={popover.mode}
+          top={popover.top}
+          left={popover.left}
+          isAuthenticated={isAuthenticated}
+          loginHref={`/entrar?next=${encodeURIComponent(`/vade-mecum/${normSlug}`)}`}
+          activeColor={popover.mode === "edit" ? popover.highlight.color : undefined}
+          isPending={isHighlightPending}
+          errorMessage={highlightError}
+          onSelectColor={handleSelectHighlightColor}
+          onDelete={popover.mode === "edit" ? handleDeleteHighlight : undefined}
+          onClose={() => {
+            setPopover(null);
+            setHighlightError(null);
+          }}
+        />
+      ) : null}
     </div>
   );
+}
+
+function findDeviceElement(node: Node | null): HTMLElement | null {
+  if (!node) return null;
+  const el = node instanceof HTMLElement ? node : node.parentElement;
+  return el?.closest<HTMLElement>("[data-device-id]") ?? null;
+}
+
+const DeviceRow = memo(function DeviceRow({
+  block,
+  searchRegex,
+  baseMatchIndex,
+  hasNote,
+  isSelected,
+  highlights,
+  onSelectNote,
+  onClickHighlight,
+}: {
+  block: Block;
+  searchRegex: RegExp | null;
+  baseMatchIndex: number;
+  hasNote: boolean;
+  isSelected: boolean;
+  highlights: SavedDeviceHighlight[] | undefined;
+  onSelectNote: (target: SelectedDeviceTarget) => void;
+  onClickHighlight: (highlight: ResolvedHighlight, rect: DOMRect) => void;
+}) {
+  const { id, deviceId, deviceVersionId, label, type, text } = block;
+  const level = levels[type];
+  const Tag = level ? "h3" : "p";
+  const canAnnotate = Boolean(deviceId && ANNOTATABLE_TYPES.has(type));
+
+  const resolvedHighlights = useMemo(
+    () =>
+      canAnnotate && highlights?.length
+        ? resolveDeviceHighlights(text, highlights, deviceVersionId ?? null)
+        : [],
+    [canAnnotate, highlights, text, deviceVersionId],
+  );
+
+  const renderedText = useMemo(
+    () =>
+      renderDeviceText({
+        text,
+        type,
+        searchRegex,
+        baseMatchIndex,
+        resolvedHighlights,
+        onClickHighlight,
+      }),
+    [
+      text,
+      type,
+      searchRegex,
+      baseMatchIndex,
+      resolvedHighlights,
+      onClickHighlight,
+    ],
+  );
+
+  const inner = (
+    <Tag
+      id={id}
+      data-device-id={canAnnotate ? deviceId : undefined}
+      data-device-version-id={canAnnotate ? (deviceVersionId ?? "") : undefined}
+      aria-level={level ? level + 1 : undefined}
+      className={
+        "scroll-mt-48 first:mt-0 " +
+        (styles[type] ?? "mt-3") +
+        (canAnnotate ? " pr-9" : "") +
+        (isSelected ? " rounded-md bg-selected/50" : "")
+      }
+    >
+      {renderedText}
+    </Tag>
+  );
+
+  if (!canAnnotate || !deviceId) {
+    return <div>{inner}</div>;
+  }
+
+  return (
+    <div className="group relative">
+      {inner}
+      <button
+        type="button"
+        onClick={() =>
+          onSelectNote({
+            deviceId,
+            anchorId: id,
+            label: label || "Dispositivo",
+            text,
+          })
+        }
+        aria-label={
+          hasNote
+            ? `Editar anotação em ${label || "dispositivo"}`
+            : `Anotar ${label || "dispositivo"}`
+        }
+        aria-pressed={isSelected}
+        title={hasNote ? "Ver ou editar anotação" : "Anotar dispositivo"}
+        className={`absolute top-1 right-0 inline-flex size-7 items-center justify-center rounded-md border text-xs transition-opacity ${
+          hasNote || isSelected
+            ? "border-primary/40 bg-selected text-primary opacity-100"
+            : "border-transparent bg-surface/90 text-muted-foreground opacity-70 hover:border-border hover:text-foreground lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100"
+        }`}
+      >
+        {hasNote ? (
+          <MessageSquareText className="size-3.5!" />
+        ) : (
+          <NotebookPen className="size-3.5!" />
+        )}
+      </button>
+    </div>
+  );
+});
+
+function renderDeviceText({
+  text,
+  type,
+  searchRegex,
+  baseMatchIndex,
+  resolvedHighlights,
+  onClickHighlight,
+}: {
+  text: string;
+  type: string;
+  searchRegex: RegExp | null;
+  baseMatchIndex: number;
+  resolvedHighlights: ResolvedHighlight[];
+  onClickHighlight: (highlight: ResolvedHighlight, rect: DOMRect) => void;
+}) {
+  if (!searchRegex && resolvedHighlights.length === 0) {
+    return type === "artigo" ? <ArticleText text={text} /> : text;
+  }
+
+  const artPrefixLen =
+    type === "artigo"
+      ? (text.match(/^Art\.\s*\d[\d.]*(?:º|°)?(?:-[A-Z])?/i)?.[0]?.length ?? 0)
+      : 0;
+
+  const searchMatches: Array<{ start: number; end: number }> = [];
+  if (searchRegex) {
+    const localRegex = new RegExp(searchRegex.source, searchRegex.flags);
+    let match: RegExpExecArray | null;
+    while ((match = localRegex.exec(text)) !== null) {
+      if (match[0].length === 0) break;
+      searchMatches.push({
+        start: match.index,
+        end: match.index + match[0].length,
+      });
+    }
+  }
+
+  const pointSet = new Set<number>([0, text.length]);
+  if (artPrefixLen > 0 && artPrefixLen < text.length) {
+    pointSet.add(artPrefixLen);
+  }
+  for (const h of resolvedHighlights) {
+    pointSet.add(h.resolvedStart);
+    pointSet.add(h.resolvedEnd);
+  }
+  for (const m of searchMatches) {
+    pointSet.add(m.start);
+    pointSet.add(m.end);
+  }
+
+  const points = Array.from(pointSet).sort((a, b) => a - b);
+  const nodes: React.ReactNode[] = [];
+  const seenMatches = new Set<number>();
+
+  for (let i = 0; i < points.length - 1; i++) {
+    const start = points[i];
+    const end = points[i + 1];
+    if (start >= end) continue;
+
+    const slice = text.slice(start, end);
+    const isBold = start < artPrefixLen;
+    const highlight =
+      resolvedHighlights.find(
+        (h) => start >= h.resolvedStart && end <= h.resolvedEnd,
+      ) ?? null;
+    const matchIdx = searchMatches.findIndex(
+      (m) => start >= m.start && end <= m.end,
+    );
+
+    let content: React.ReactNode = isBold ? <strong>{slice}</strong> : slice;
+
+    if (matchIdx !== -1) {
+      const isFirstMatchSlice = !seenMatches.has(matchIdx);
+      if (isFirstMatchSlice) seenMatches.add(matchIdx);
+      content = (
+        <mark
+          data-match={isFirstMatchSlice ? baseMatchIndex + matchIdx : undefined}
+          className="bg-selected text-primary aria-[current]:bg-primary aria-[current]:text-primary-foreground"
+        >
+          {content}
+        </mark>
+      );
+    }
+
+    if (highlight) {
+      const meta = HIGHLIGHT_COLOR_META[highlight.color];
+      content = (
+        <mark
+          data-highlight-id={highlight.id}
+          title={`Grifo (${meta.label}) — clique para alterar ou remover`}
+          onClick={(event) => {
+            onClickHighlight(
+              highlight,
+              event.currentTarget.getBoundingClientRect(),
+            );
+          }}
+          className={`cursor-pointer rounded-[2px] px-0.5 transition-colors ${meta.bgClass}`}
+        >
+          {content}
+        </mark>
+      );
+    }
+
+    nodes.push(<span key={`${start}-${end}`}>{content}</span>);
+  }
+
+  return nodes;
 }
 
 function ArticleText({ text }: { text: string }) {
