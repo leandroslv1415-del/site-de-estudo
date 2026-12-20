@@ -11,10 +11,12 @@ import {
   GitBranch,
 } from "lucide-react";
 import { Alert, Badge, EmptyState } from "@/components/ui/controls";
+import { FavoriteNormButton } from "@/components/vade-mecum/favorite-norm-button";
 import {
   formatNormTechnicalLine,
   getNormDisplayTitle,
 } from "@/components/vade-mecum/norm-card";
+import { fetchPersonalReaderState } from "@/lib/study/personal-reader";
 import { fetchNormDetail } from "@/lib/vade-mecum/queries";
 
 export const instant = false;
@@ -59,6 +61,10 @@ export default async function VadeMecumNormReaderPage({
   }
 
   const { norm, occurrences, activeOccurrence, devices, relations } = detail;
+  const personalState = await fetchPersonalReaderState(
+    norm.id,
+    activeOccurrence?.id ?? null,
+  );
   const isLinked = norm.validation_status === "official_metadata_linked";
   const officialUrl = norm.official_identifiers?.senado?.url_documento ?? null;
   const urnLexml = norm.official_identifiers?.urn_lexml ?? null;
@@ -113,6 +119,13 @@ export default async function VadeMecumNormReaderPage({
                   <ExternalLink className="size-3.5!" />
                 </a>
               ) : null}
+
+              <FavoriteNormButton
+                normId={norm.id}
+                normSlug={norm.canonical_slug}
+                initialIsFavorite={personalState.isFavorite}
+                isAuthenticated={personalState.authenticated}
+              />
             </div>
           </div>
 
@@ -197,9 +210,14 @@ export default async function VadeMecumNormReaderPage({
       ) : (
         <Reader
           key={activeOccurrence?.id}
+          normSlug={norm.canonical_slug}
+          isAuthenticated={personalState.authenticated}
+          initialNotesByDeviceId={personalState.notesByDeviceId}
           blocks={devices.map(
-            ({ device_order, device_type, text_content, label }) => ({
+            ({ id, device_order, device_type, text_content, label }) => ({
               id: "dev-" + device_order,
+              deviceId: id,
+              label,
               type: device_type,
               text: text_content || label,
             }),

@@ -14,7 +14,7 @@ Este roadmap é inicial e pode mudar conforme o projeto evoluir. Ele não autori
 | H | Sincronização automática e histórico legislativo | Pendente |
 | I | Interface funcional do Vade Mecum | Concluída (Fases 1–5 — reorganização didática encerrada e validada) |
 | J | Autenticação e usuários | Concluída (Fase 1 do Estudo Ativo — Supabase Auth SSR + `/entrar` + `/auth/callback`) |
-| K | Grifos, anotações e favoritos | Schema pessoal + RLS aplicados no remoto; aguardando UI no Reader e `/anotacoes` (Fases 2–4) |
+| K | Grifos, anotações e favoritos | Fase 2 do Estudo Ativo concluída (Favoritos + Anotações no Reader + FK composta de grifos) |
 | L | Página de visão geral | Pendente |
 | M | Biblioteca inteligente | Pendente |
 | N | Inteligência artificial | Pendente |

@@ -6,14 +6,36 @@ import {
   ChevronUp,
   ChevronDown,
   ListTree,
+  MessageSquareText,
   Minus,
+  NotebookPen,
   Plus,
   Search,
 } from "lucide-react";
 import { IconButton, Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/overlays";
+import {
+  DeviceNotePanel,
+  type SelectedDeviceTarget,
+} from "@/components/vade-mecum/device-note-panel";
+import type { SavedDeviceNote } from "@/lib/study/personal-reader";
 
-type Block = { id: string; type: string; text: string };
+type Block = {
+  id: string;
+  deviceId?: string;
+  label?: string;
+  type: string;
+  text: string;
+};
+
+const ANNOTATABLE_TYPES = new Set([
+  "artigo",
+  "paragrafo",
+  "paragrafo_unico",
+  "inciso",
+  "alinea",
+  "item",
+]);
 const levels: Record<string, number> = {
   parte: 1,
   livro: 1,
@@ -40,7 +62,17 @@ const styles: Record<string, string> = {
 };
 const storageKey = "vade:typography";
 
-export function Reader({ blocks }: { blocks: Block[] }) {
+export function Reader({
+  blocks,
+  normSlug = "",
+  isAuthenticated = false,
+  initialNotesByDeviceId = {},
+}: {
+  blocks: Block[];
+  normSlug?: string;
+  isAuthenticated?: boolean;
+  initialNotesByDeviceId?: Record<string, SavedDeviceNote>;
+}) {
   const [size, setSize] = useState(18);
   const [serif, setSerif] = useState(true);
   const [focus, setFocus] = useState(false);
@@ -48,6 +80,11 @@ export function Reader({ blocks }: { blocks: Block[] }) {
   const [active, setActive] = useState("");
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState(0);
+  const [notesByDeviceId, setNotesByDeviceId] = useState<
+    Record<string, SavedDeviceNote>
+  >(initialNotesByDeviceId);
+  const [selectedDevice, setSelectedDevice] =
+    useState<SelectedDeviceTarget | null>(null);
   const article = useRef<HTMLElement>(null);
   const side = useRef<HTMLElement>(null);
   const outline = useMemo(() => {
@@ -116,16 +153,26 @@ export function Reader({ blocks }: { blocks: Block[] }) {
     let count = 0;
     const term = query.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const pattern = term ? new RegExp("(" + term + ")", "giu") : null;
-    const content = blocks.map(({ id, type, text }) => {
+    const content = blocks.map(({ id, deviceId, label, type, text }) => {
       const level = levels[type];
       const Tag = level ? "h3" : "p";
       const parts = pattern ? text.split(pattern) : [text];
-      return (
+      const canAnnotate = Boolean(deviceId && ANNOTATABLE_TYPES.has(type));
+      const hasNote = Boolean(deviceId && notesByDeviceId[deviceId]);
+      const isSelected = Boolean(
+        deviceId && selectedDevice?.deviceId === deviceId,
+      );
+
+      const inner = (
         <Tag
-          key={id}
           id={id}
           aria-level={level ? level + 1 : undefined}
-          className={"scroll-mt-48 first:mt-0 " + (styles[type] ?? "mt-3")}
+          className={
+            "scroll-mt-48 first:mt-0 " +
+            (styles[type] ?? "mt-3") +
+            (canAnnotate ? " pr-9" : "") +
+            (isSelected ? " rounded-md bg-selected/50" : "")
+          }
         >
           {parts.map((part, i) =>
             i % 2 ? (
@@ -144,9 +191,48 @@ export function Reader({ blocks }: { blocks: Block[] }) {
           )}
         </Tag>
       );
+
+      if (!canAnnotate || !deviceId) {
+        return <div key={id}>{inner}</div>;
+      }
+
+      return (
+        <div key={id} className="group relative">
+          {inner}
+          <button
+            type="button"
+            onClick={() =>
+              setSelectedDevice({
+                deviceId,
+                anchorId: id,
+                label: label || "Dispositivo",
+                text,
+              })
+            }
+            aria-label={
+              hasNote
+                ? `Editar anotação em ${label || "dispositivo"}`
+                : `Anotar ${label || "dispositivo"}`
+            }
+            aria-pressed={isSelected}
+            title={hasNote ? "Ver ou editar anotação" : "Anotar dispositivo"}
+            className={`absolute top-1 right-0 inline-flex size-7 items-center justify-center rounded-md border text-xs transition-opacity ${
+              hasNote || isSelected
+                ? "border-primary/40 bg-selected text-primary opacity-100"
+                : "border-transparent bg-surface/90 text-muted-foreground opacity-70 hover:border-border hover:text-foreground lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100"
+            }`}
+          >
+            {hasNote ? (
+              <MessageSquareText className="size-3.5!" />
+            ) : (
+              <NotebookPen className="size-3.5!" />
+            )}
+          </button>
+        </div>
+      );
     });
     return { content, count };
-  }, [blocks, query]);
+  }, [blocks, query, notesByDeviceId, selectedDevice?.deviceId]);
   useEffect(() => {
     const match = article.current?.querySelector<HTMLElement>(
       '[data-match="' + index + '"]',
@@ -292,7 +378,70 @@ export function Reader({ blocks }: { blocks: Block[] }) {
             {content}
           </div>
         </article>
+        {selectedDevice ? (
+          <aside
+            aria-label="Painel de anotação"
+            className="panel sticky top-36 hidden w-80 shrink-0 p-5 lg:block"
+          >
+            <DeviceNotePanel
+              key={selectedDevice.deviceId}
+              target={selectedDevice}
+              normSlug={normSlug}
+              isAuthenticated={isAuthenticated}
+              savedNote={notesByDeviceId[selectedDevice.deviceId] ?? null}
+              onSaved={(note) =>
+                setNotesByDeviceId((prev) => ({
+                  ...prev,
+                  [note.deviceId]: note,
+                }))
+              }
+              onDeleted={(deviceId) =>
+                setNotesByDeviceId((prev) => {
+                  const next = { ...prev };
+                  delete next[deviceId];
+                  return next;
+                })
+              }
+              onClose={() => setSelectedDevice(null)}
+            />
+          </aside>
+        ) : null}
       </div>
+      {selectedDevice ? (
+        <div className="lg:hidden">
+          <Dialog
+            title="Anotação"
+            sheet
+            open={Boolean(selectedDevice)}
+            onOpenChange={(nextOpen) => {
+              if (!nextOpen) setSelectedDevice(null);
+            }}
+            trigger={<span className="hidden" aria-hidden />}
+          >
+            <DeviceNotePanel
+              key={selectedDevice.deviceId}
+              target={selectedDevice}
+              normSlug={normSlug}
+              isAuthenticated={isAuthenticated}
+              savedNote={notesByDeviceId[selectedDevice.deviceId] ?? null}
+              onSaved={(note) =>
+                setNotesByDeviceId((prev) => ({
+                  ...prev,
+                  [note.deviceId]: note,
+                }))
+              }
+              onDeleted={(deviceId) =>
+                setNotesByDeviceId((prev) => {
+                  const next = { ...prev };
+                  delete next[deviceId];
+                  return next;
+                })
+              }
+              onClose={() => setSelectedDevice(null)}
+            />
+          </Dialog>
+        </div>
+      ) : null}
     </div>
   );
 }
