@@ -27,7 +27,7 @@ As versões resolvidas no lockfile são a referência de instalação. O registr
 
 ## Pré-requisitos
 
-- Node.js 20.9.0 ou superior
+- Node.js 22.18.0 ou superior
 - pnpm 12.29.0, declarado em `packageManager`
 - Git
 
@@ -107,8 +107,12 @@ Os diretórios `src/modules/`, `src/hooks/`, e `src/types/` fazem parte da organ
 
 Fase C disponível para revisão visual. Em [Visão geral](http://localhost:3000/), use Ctrl+K ou ⌘K para buscar páginas, setas para selecionar, Enter para abrir e Escape para fechar. No laboratório, o atalho filtra seções. Apenas tema e estado da barra lateral são salvos localmente. Os módulos e o painel definitivo continuam pendentes.
 
-## Acervo legislativo — D.1
+## Acervo legislativo
 
 Diagnóstico local independente da aplicação. Consulte o [relatório](docs/legal-acervo/diagnostic.md), a [reprodução e estratégia](docs/legal-acervo/extraction-strategy.md) e o [roadmap](docs/roadmap.md). Não versionar a fonte nem resultados locais.
 
-A refer?ncia consolidada fica em `data/acervo-legislativo/`. Consulte a [consolida??o D.6/D.7](docs/legal-acervo/consolidation.md) para o formato, a verifica??o independente e as instru??es dos testes opcionais que usam o PDF arquivado.
+A referência consolidada fica em `data/acervo-legislativo/`. Consulte a [consolidação D.6/D.7](docs/legal-acervo/consolidation.md) para o formato e as verificações.
+
+## Supabase · E.1
+
+Os clientes e a Supabase CLI estão preparados. Para criar o projeto remoto, configurar as variáveis e validar separadamente a Data API e o PostgreSQL, siga o [guia de conexão](docs/supabase.md). As rotas existentes podem ser executadas sem credenciais.

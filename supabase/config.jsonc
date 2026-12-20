@@ -1,0 +1,12 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "site-de-estudo",
+  "api": {
+    "schemas": ["public"],
+    "auto_expose_new_tables": false
+  },
+  "db": {
+    "migrations": { "enabled": true, "schema_paths": [] },
+    "seed": { "enabled": false }
+  }
+}

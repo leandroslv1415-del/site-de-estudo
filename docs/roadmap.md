@@ -7,12 +7,12 @@ Este roadmap é inicial e pode mudar conforme o projeto evoluir. Ele não autori
 | A | Inicialização e fundação do projeto | Concluída nesta entrega, após as validações registradas no worklog |
 | B | Design System | Laboratório implementado, em revisão |
 | C | App Shell e navegação | Implementada, em revisão visual |
-| D | Extração e organização do acervo legislativo | D.5 em revisão |
-| E | Infraestrutura Supabase e importação | Pendente |
-| F | Integração com fontes oficiais | Pendente |
-| G | Validação e atualização inicial do acervo | Pendente |
+| D | Extração e organização do acervo legislativo | D.6/D.7 concluída |
+| E | Infraestrutura Supabase e importação | Concluída (E.1, E.2 e E.3 integral validadas) |
+| F | Integração com fontes oficiais | Concluída (diagnóstico, arquitetura e PoC Senado) |
+| G | Validação e atualização inicial do acervo | Etapa 2 concluída (`1.265/1.428` normas com metadados oficiais vinculados) |
 | H | Sincronização automática e histórico legislativo | Pendente |
-| I | Interface funcional do Vade Mecum | Pendente |
+| I | Interface funcional do Vade Mecum | Etapa 1 aprovada. Etapa 2 implementada para avaliação (atalhos, espécies, busca interna e tipografia) |
 | J | Autenticação e usuários | Pendente |
 | K | Grifos, anotações e favoritos | Pendente |
 | L | Página de visão geral | Pendente |
@@ -38,8 +38,12 @@ Estrutura persistente de navegação da aplicação.
 - D.2.1 — Revisão do extrator (aprovada para continuidade)
 - D.3 — Identificação e separação das normas (aprovada para continuidade)
 - D.4 — Estruturação dos dispositivos legais (aprovada para continuidade)
-- D.5 — Extração integral do acervo (em revisão)
-- D.6 — Auditoria de integridade (pendente)
-- D.7 — Consolidação e remoção do PDF do projeto (pendente)
+- D.5 — Extração integral do acervo (executada com pendências de classificação e completude)
+- D.6/D.7 — [Consolidação técnica e arquivamento do PDF fora do projeto](legal-acervo/consolidation.md) (concluída)
 
-A revisão de 13/12/2026 prioriza o acervo. A visão geral definitiva antes prevista para D passa a L. As antigas propostas de estrutura de módulos e auditoria do frontend não foram executadas como fases independentes. Nenhuma etapa após D.5 está autorizada. A remoção do original exige autorização expressa.
+A revisão de 13/12/2026 prioriza o acervo. A visão geral definitiva antes prevista para D passa a L. As antigas propostas de estrutura de módulos e auditoria do frontend não foram executadas como fases independentes. A validação jurídica está prevista para a Fase G.
+
+## Fase E — Infraestrutura Supabase e importação
+
+- E.1 — [Configuração e conexão com Supabase](supabase.md) (parcialmente concluída, aguardando criação, vínculo e validação real do projeto remoto).
+- E.2 e etapas seguintes — Pendentes de autorização.

@@ -158,3 +158,81 @@ A execução anterior foi preservada e substituída como referência por [esta r
 - Su?te Python padr?o com 11 testes aprovados e cinco testes opcionais da edi??o real dispensados. Em execu??o separada usando o arquivo arquivado, 16 testes aprovados. O verificador integral em modo somente leitura e o pip check passaram.
 - Refer?ncia, instru??es e limita??es registradas no [relat?rio de consolida??o](legal-acervo/consolidation.md). A Fase E permanece pendente e a valida??o jur?dica integra a Fase G.
 - Com o PDF arquivado, passaram pnpm typecheck, pnpm lint, pnpm test (12/12), pnpm build (15 p?ginas geradas) e git diff --check. O Git mant?m altera??es locais nos scripts, na documenta??o e no ignore. Os arquivos do acervo continuam fora do rastreamento.
+
+## 2026-12-15 — E.1 · Configuração e conexão com Supabase
+
+- Adicionadas as fábricas Supabase publicável e administrativa exclusivas do servidor, configuração sob demanda e diagnóstico Data API sem dependência de tabelas. A secret key fica restrita ao servidor e a rotinas locais autorizadas.
+- Fixados SDK 2.120.0, server-only 0.0.1 e CLI 3.6.0. Node mínimo ajustado para 22.18 para o SDK e a execução nativa do diagnóstico. Aprovada a instalação com lockfile congelado.
+- Validada a configuração local da CLI, com diretório de migrations preparado e estratégia de geração de tipos a partir do esquema real. O aviso de peer do ESLint já existente continua registrado no projeto.
+- Aprovados typecheck, lint, 31 testes Vitest, build de 15 rotas e git diff --check. Diagnóstico com configuração ausente retornou erro claro e esperado. Sonda HTTP com serviço local simulado conferiu aceitação, rejeição e ausência de credenciais na saída.
+- Estado parcial. A criação do remoto, o vínculo e a validação real da Data API e do PostgreSQL aguardam o proprietário. Fluxo e diretrizes de segurança registrados no [guia Supabase](supabase.md).
+
+## 2026-12-19 — E.1 · Finalização e validação remota
+
+- CLI autenticada e vinculada ao projeto `zvsjngduzqjosbgevfep` (`us-west-2`, PostgreSQL `17.12.0.002`, `ACTIVE_HEALTHY`), correspondente à URL configurada em `.env.local`.
+- Consulta não destrutiva `supabase db query "select 1 as ok" --remote --read-only` executada com sucesso, retornando `ok = 1`.
+- Fase E.1 concluída. Acervo, código-fonte e fases anteriores preservados; sem commit ou push.
+
+## 2026-12-19 — E.2 · Modelagem do banco legislativo
+
+- Criada migration inicial `supabase/migrations/20261219173000_create_legal_acervo_schema.sql` com 7 tabelas (`legal_norms`, `legal_norm_occurrences`, `legal_devices`, `legal_device_versions`, `official_sources`, `ingestion_runs`, `legal_audit_items`), índices e RLS com privilégios mínimos.
+- Estimativa determinística sobre `data/acervo-legislativo/` (`1.523` ocorrências, `249.234` dispositivos): `45,87 MB` de texto bruto, `98,17 MB` de heap, `44,17 MB` de índices, total estimado de `~147,34 MB` (compatível com o limite de `500 MB` do plano Free).
+- Documentação criada em `docs/database-modeling.md`; `docs/roadmap.md` atualizado. Nenhuma migration aplicada ao remoto; acervo em `data/acervo-legislativo/` intacto; sem commit ou push.
+
+## 2026-12-19 — E.3 (Etapa 1) · Migrations aplicadas e importação piloto
+
+- Aplicadas migrations `20261219173000_create_legal_acervo_schema.sql` e `20261219173500_grant_service_role_legal_acervo.sql` no projeto remoto `zvsjngduzqjosbgevfep` (`supabase db push --remote --yes`), confirmando as 7 tabelas com `rowsecurity = true`.
+- Implementado `scripts/legal-import/import_acervo.mjs` (determinístico, idempotente, em lotes, com `--dry-run`, `--limit`, `--occurrences` e registro em `ingestion_runs`).
+- Piloto executado em 4 normas (`decreto-lei-4657-1942__p649_occ1`, `decreto-9830-2019__p658_occ1`, `lei-4410-1964__p19024_occ1`, `lei-8078-1990__p2689_occ1`, `691` dispositivos):
+  - 1ª execução real: `4` normas, `4` ocorrências, `691` dispositivos, `691` versões inseridas (`9.951 ms`).
+  - 2ª execução (idempotência): `versions_inserted = 0`, `versions_skipped = 691` (`9.217 ms`).
+  - Contagem final no PostgreSQL remoto: `norms = 4`, `occurrences = 4`, `devices = 691`, `versions = 691`, `runs = 2`.
+- Acervo em `data/acervo-legislativo/` preservado sem alterações; sem commit ou push. Aguardando aprovação para carga integral.
+
+## 2026-12-19 — E.3 (Etapa 2) · Carga integral concluída
+
+- Carga integral executada em `zvsjngduzqjosbgevfep` via `node scripts/legal-import/import_acervo.mjs --batch-size 200` (`run_id: c2448e40-5be7-43aa-8ee9-5c1a09deeb5b`, `3.488.541 ms` / ~58m 08s, `failed = 0`).
+- Contagem final no PostgreSQL remoto: `legal_norms = 1.428`, `legal_norm_occurrences = 1.523`, `legal_devices = 249.234`, `legal_device_versions = 249.234` (`248.543` inseridas + `691` do piloto preservadas sem duplicação).
+- Tamanho real medido no PostgreSQL: `185,52 MB` totais (`legal_norms: 0,50 MB`, `legal_norm_occurrences: 0,71 MB`, `legal_devices: 73,32 MB`, `legal_device_versions: 99,86 MB`), dentro do limite de `500 MB` do plano Free.
+- Acervo em `data/acervo-legislativo/` preservado sem alterações; sem commit ou push. Fase E concluída.
+
+## 2026-12-19 — F (Etapa 1) · Diagnóstico e arquitetura de fontes oficiais
+
+- Sondagem real das fontes oficiais brasileiras: API de Dados Abertos do Senado Federal (`legis.senado.leg.br/dadosabertos`) ativa (`HTTP 200`, JSON, com URN LexML e publicações no DOU); LexML SRU bloqueado por verificação de segurança HTML; Câmara (`dadosabertos.camara.leg.br`) com timeout na sondagem e foco em proposições; Planalto com falha de conexão automatizada; INLabs/DOU voltado a downloads XML diários.
+- Definida arquitetura de adaptadores em `src/lib/legal-sources/types.ts` e implementado `SenadoDadosAbertosAdapter` em `src/lib/legal-sources/senado-adapter.ts`, alinhado à tabela `official_sources`.
+- Prova de conceito somente leitura (`scripts/legal-sources/poc_senado.mjs`) executada com sucesso para LINDB (`529744`), CDC (`549954`) e Decreto 9.830/2019 (`31008795`), sem alterações em `legal_devices` ou `legal_device_versions`.
+- Documentação criada em `docs/legal-acervo/official-sources.md`; `docs/roadmap.md` atualizado. Sem commit ou push.
+
+## 2026-12-19 — G (Etapa 1) · Enriquecimento piloto de `legal_norms` e sondagem de texto oficial
+
+- Registrada a fonte `senado_dados_abertos` (`Dados Abertos do Senado Federal`) em `official_sources` via upsert idempotente.
+- Criado `scripts/legal-sources/enrich_norms_senado.mjs` (somente-metadados, rate limit >= 180 ms, retry com backoff, registro em `ingestion_runs` e `legal_audit_items`).
+- Piloto executado em 8 normas (`decreto-lei-4657-1942`, `lei-8078-1990`, `decreto-9830-2019`, `lei-10406-2002`, `lei-13105-2015`, `decreto-lei-2848-1940`, `decreto-lei-3689-1941`, `lei-9784-1999`):
+  - `--dry-run`: `8/8` correspondências exatas (`10.834 ms`).
+  - 1ª execução real (`run_id: 192adae5-74e7-40d4-a276-93ee9665388b`): `8` normas enriquecidas (`official_identifiers`, `publication_date`, `validation_status = 'official_metadata_linked'`), `0` erros (`11.331 ms`).
+  - 2ª execução (idempotência, `run_id: 84de9ef4-e4bd-4f00-af2a-1d47dfcbaa64`): `0` alteradas, `8` ignoradas por idempotência (`5.461 ms`).
+  - `legal_device_versions`: `249.234` versões preservadas intactas em `source_unverified`.
+- Sondagem de texto oficial (Decreto 9.830/2019): `normas.leg.br/?urn=...` retornou HTML de SPA Angular (`66.586 bytes`), `urlPubOficial` (`pesquisa.in.gov.br`) retornou wrapper HTML (`1.133 bytes`), e rotas `/binario/{id}` e `/{id}/texto` no Senado retornaram `404`.
+- `docs/roadmap.md` atualizado. Sem commit ou push. Aguardando aprovação para o lote das `1.428` normas.
+
+## 2026-12-19 — G (Etapa 2) · Enriquecimento completo de metadados em `legal_norms`
+
+- Atualizado `scripts/legal-sources/enrich_norms_senado.mjs` com paginação `.range(...)` (acima do limite padrão de 1.000 linhas), pré-checagem de idempotência antes da chamada HTTP e `withDbRetry` para escritas no Supabase.
+- Executado lote integral (`run_id: 562e94c5-f086-454d-8043-00c7b1055226`, `923.505 ms` / `15m 25s`): `1.428` normas lidas, `1.257` enriquecidas, `8` ignoradas por idempotência (piloto), `151` não mapeadas/sem chaves, `6` não localizadas/ambíguas e `6` erros HTTP.
+- Verificação no PostgreSQL remoto: `legal_norms` com `1.265` em `official_metadata_linked` e `163` em `unverified_against_official_sources`; `legal_audit_items` com `163` registros (`unmapped_species_or_missing_number_year: 151`, `http_error: 6`, `not_found: 4`, `ambiguous: 2`); `legal_device_versions` intacta com `249.234` versões em `source_unverified`.
+- `docs/roadmap.md` atualizado; `data/acervo-legislativo/` preservado sem alterações; sem commit ou push.
+
+## 2026-12-19 — I (Etapa 1) · Catálogo, busca e leitor hierárquico do Vade Mecum
+
+- Criada camada `server-only` em `src/lib/vade-mecum/queries.ts` usando `createPublicSupabaseClient()` (respeitando RLS), com busca/filtros paginados no catálogo (`pageSize = 24`) e carregamento em lotes de 1.000 dispositivos ordenados por `device_order` apenas para a norma/ocorrência aberta.
+- Substituído o placeholder em `src/app/(workspace)/vade-mecum/page.tsx` (+ `loading.tsx`) por catálogo paginado com busca por nome/número/ano/ementa, filtros por espécie e status de validação, badges discretos e links externos para `normas.leg.br`.
+- Criado leitor hierárquico em `src/app/(workspace)/vade-mecum/[slug]/page.tsx` (+ `loading.tsx`, `not-found.tsx`) com tipografia `Georgia` (`font-reading`), índice lateral de estrutura (`parte`, `livro`, `titulo`, `capitulo`, `secao`, `subsecao`, `anexo`), alternância explícita entre múltiplas ocorrências (`?occ=...`) e aviso transparente de `source_unverified`.
+- Validados `pnpm typecheck`, `pnpm lint` (0 erros, 1 aviso preexistente em `import_acervo.mjs`), `pnpm test` (`31/31`), `pnpm build` (rotas `◐ /vade-mecum` e `◐ /vade-mecum/[slug]` com `export const instant = false` para compatibilidade com `cacheComponents`) e verificação HTTP real em `next start` para `/vade-mecum`, `/vade-mecum?q=8078`, `decreto-lei-4657-1942`, `lei-8078-1990` e `decreto-9830-2019`.
+- `docs/roadmap.md` atualizado; `data/acervo-legislativo/` intacto; sem commit ou push.
+
+## 2026-12-19 — Fase I · Etapa 2 — Catálogo e leitura
+
+- Confirmados por consulta pública ao Supabase os slugs de CF, CC, CPC, CDC, LINDB, CP, CPP, CLT, CTN e CTB. Os atalhos aparecem na primeira página sem filtros. Apelidos exatos usam o mesmo mapa e respeitam espécie e status. As categorias reiniciam a paginação.
+- Leitor com coluna de até 70ch, índice retrátil com acompanhamento da rolagem, gaveta móvel e índice por artigos quando faltam divisões. Busca literal local sem distinção de caixa, com destaques e navegação por Enter e Shift+Enter. Preferências de 16 a 26 px e Georgia/Geist em localStorage.
+- No Chrome local, Código Civil, CDC e CPC retornaram um resultado correto cada. Testados o filtro de leis complementares e os atalhos do CC e da LINDB. A busca por “Art.” encontrou 3.969 e 33 correspondências textuais respectivamente (inclui remissões). Testados avanço, troca de fonte e tamanho, persistência após recarga, modo foco e gaveta a 390 px sem transbordamento horizontal.
+- Mantidos os textos provisórios, ocorrências separadas e links oficiais. Sem escrita no banco ou no acervo.
