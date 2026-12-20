@@ -12,7 +12,7 @@ Este roadmap é inicial e pode mudar conforme o projeto evoluir. Ele não autori
 | F | Integração com fontes oficiais | Concluída (diagnóstico, arquitetura e PoC Senado) |
 | G | Validação e atualização inicial do acervo | Etapa 2 concluída (`1.265/1.428` normas com metadados oficiais vinculados) |
 | H | Sincronização automática e histórico legislativo | Pendente |
-| I | Interface funcional do Vade Mecum | Etapa 1 e 2 aprovadas; Fase 3 (camada editorial no Supabase) implementada e validada |
+| I | Interface funcional do Vade Mecum | Concluída (Fase 4 — catálogo didático, busca jurídica, áreas, coleções e curadoria `reviewed`) |
 | J | Autenticação e usuários | Pausada / revertida (será retomada após organização geral) |
 | K | Grifos, anotações e favoritos | Pendente |
 | L | Página de visão geral | Pendente |
