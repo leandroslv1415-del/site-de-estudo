@@ -236,3 +236,17 @@ A execução anterior foi preservada e substituída como referência por [esta r
 - Leitor com coluna de até 70ch, índice retrátil com acompanhamento da rolagem, gaveta móvel e índice por artigos quando faltam divisões. Busca literal local sem distinção de caixa, com destaques e navegação por Enter e Shift+Enter. Preferências de 16 a 26 px e Georgia/Geist em localStorage.
 - No Chrome local, Código Civil, CDC e CPC retornaram um resultado correto cada. Testados o filtro de leis complementares e os atalhos do CC e da LINDB. A busca por “Art.” encontrou 3.969 e 33 correspondências textuais respectivamente (inclui remissões). Testados avanço, troca de fonte e tamanho, persistência após recarga, modo foco e gaveta a 390 px sem transbordamento horizontal.
 - Mantidos os textos provisórios, ocorrências separadas e links oficiais. Sem escrita no banco ou no acervo.
+
+## 2026-12-19 — Fase J · Etapa 1 — Supabase Auth
+
+- Entrada e cadastro em `/entrar`, troca do código PKCE em `/auth/callback` e retorno fixo a `/vade-mecum`. Saída da sessão atual por Server Action. O cabeçalho exibe iniciais ou Entrar dentro de Suspense. O catálogo e o leitor continuam públicos e usam o cliente de leitura anterior.
+- `@supabase/ssr` 0.12.7 usa a chave publicável e cookies compartilhados com o navegador (SameSite=Lax, Secure em produção, acessíveis ao SDK JavaScript). O proxy renova a sessão via getClaims e evita cache compartilhado na presença de cookies de sessão. O servidor valida a identidade antes de exibir as iniciais.
+- Configurações públicas reais de Auth retornaram HTTP 200 com cadastro e e-mail habilitados e confirmação automática desligada. Em Authentication → URL Configuration, conferir Site URL e autorizar `http://localhost:3000/auth/callback` e o equivalente HTTPS do ambiente publicado. Abrir o link no navegador do cadastro. Entrega de e-mail e troca real do código ainda não verificadas.
+- Chrome em produção local a 390 px, sem erros de hidratação ou transbordamento nas páginas públicas testadas. HTTP 200 em /entrar, catálogo e LINDB. Cadastro, login, cookies Secure/Lax, recarga e saída testados com respostas de Auth simuladas em processo isolado. Nenhuma conta real criada.
+- Typecheck, 36 testes e build aprovados. Lint sem erros, com aviso anterior de withRetry no importador.
+
+## 2026-12-20 — Fase J (Etapa 1) · Reversão / pausa da autenticação
+
+- Por decisão do usuário, a implementação inicial da Fase J (Supabase Auth) foi revertida/pausada para priorizar a organização geral da plataforma.
+- Removidos: rotas `/entrar` e `/auth/callback`, `src/proxy.ts`, `src/components/shell/account.tsx`, arquivos de auth em `src/lib/supabase/` (`auth-config.ts`, `browser.ts`, `credentials.ts`, `credentials.test.ts`, `session.ts`), integração no cabeçalho (`src/app/(workspace)/layout.tsx` e `src/components/shell/chrome.tsx`) e a dependência `@supabase/ssr` do `package.json`/`pnpm-lock.yaml`.
+- Preservados integralmente o Vade Mecum (`/vade-mecum` e `/vade-mecum/[slug]`), `createPublicSupabaseClient()`, Design System, App Shell original, banco remoto e `data/acervo-legislativo/`. Sem commit ou push.
